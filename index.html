@@ -1,0 +1,2198 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Buoni per Vira">
+    <meta name="theme-color" content="#FAF6F0">
+    <title>Buoni per Vira</title>
+
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ivory: '#FAF6F0',
+                        cream: '#F3ECE0',
+                        burgundy: {
+                            DEFAULT: '#6B1D2F',
+                            dark: '#4D1220',
+                            light: '#8A283F',
+                            soft: '#F9EEF1'
+                        },
+                        crimson: {
+                            DEFAULT: '#9E1938',
+                            soft: '#FDF0F4'
+                        },
+                        gold: {
+                            DEFAULT: '#C99A4E',
+                            light: '#EBD3A2',
+                            dark: '#9C722E'
+                        },
+                        ink: '#241B1E',
+                        cardborder: '#E6DDD0'
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        html, body {
+            background-color: #FAF6F0;
+            color: #241B1E;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Safe Area iPhone 12 (Notch & Home Indicator) */
+        .safe-top-header {
+            padding-top: calc(0.6rem + env(safe-area-inset-top, 0px));
+        }
+
+        .safe-bottom-main {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+        }
+
+        .safe-bottom-sheet {
+            padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+        }
+
+        /* Previene auto-zoom di iOS Safari sugli input */
+        input, textarea, select {
+            font-size: 16px !important;
+        }
+
+        /* Nascondi scrollbar orizzontale sulle categorie */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* =========================================================
+           SCHERMATA REGALO FULL-SCREEN (100vw x 100dvh, ZERO TESTI A RIPOSO)
+           ========================================================= */
+        #gift-overlay {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            z-index: 60;
+            overflow: hidden;
+            touch-action: none;
+            overscroll-behavior: none;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: opacity 0.6s ease;
+        }
+
+        #gift-overlay.gift-opened-fade {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* Ante di carta regalo avorio/crema satinata con micro-trama dorata */
+        .gift-paper-half {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 50.5vw;
+            background-color: #FAF6F0;
+            background-image:
+                radial-gradient(circle at 25% 25%, rgba(201, 154, 78, 0.16) 1.5px, transparent 1.5px),
+                radial-gradient(circle at 75% 75%, rgba(201, 154, 78, 0.16) 1.5px, transparent 1.5px),
+                linear-gradient(135deg, #FCF9F4 0%, #F4EDE1 52%, #ECE2D2 100%);
+            background-size: 36px 36px, 36px 36px, 100% 100%;
+            transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 10;
+        }
+
+        #gift-paper-left {
+            left: 0;
+            border-right: 1px solid rgba(201, 154, 78, 0.35);
+            box-shadow: inset -12px 0 30px rgba(36, 27, 30, 0.06);
+        }
+
+        #gift-paper-right {
+            right: 0;
+            border-left: 1px solid rgba(201, 154, 78, 0.35);
+            box-shadow: inset 12px 0 30px rgba(36, 27, 30, 0.06);
+        }
+
+        /* Nastri in raso borgogna da bordo a bordo */
+        .fullscreen-ribbon-v {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 54px;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, #4D1220 0%, #7C2237 22%, #6B1D2F 50%, #7C2237 78%, #4D1220 100%);
+            border-left: 2px solid #C99A4E;
+            border-right: 2px solid #C99A4E;
+            box-shadow: 0 0 24px rgba(36, 27, 30, 0.28);
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+            z-index: 20;
+        }
+
+        .fullscreen-ribbon-h {
+            position: fixed;
+            left: 0;
+            right: 0;
+            top: 46%;
+            height: 54px;
+            transform: translateY(-50%);
+            background: linear-gradient(180deg, #4D1220 0%, #7C2237 22%, #6B1D2F 50%, #7C2237 78%, #4D1220 100%);
+            border-top: 2px solid #C99A4E;
+            border-bottom: 2px solid #C99A4E;
+            box-shadow: 0 8px 24px rgba(36, 27, 30, 0.24);
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+            z-index: 21;
+        }
+
+        /* Fiocco tridimensionale centrale calibrato per 390x844 pt */
+        .bow-stage {
+            position: fixed;
+            left: 50%;
+            top: 46%;
+            width: 312px;
+            height: 312px;
+            transform: translate(-50%, -50%);
+            z-index: 30;
+            cursor: grab;
+        }
+
+        .bow-stage:active {
+            cursor: grabbing;
+        }
+
+        @keyframes bowBreathe {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.032); }
+        }
+
+        .bow-idle-pulse {
+            animation: bowBreathe 3.2s ease-in-out infinite;
+        }
+
+        @keyframes bowLockedShake {
+            0% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+            20% { transform: translate(-50%, -48%) scale(0.96) rotate(-3.5deg); }
+            45% { transform: translate(-50%, -52%) scale(1.04) rotate(3.5deg); }
+            70% { transform: translate(-50%, -49%) scale(0.98) rotate(-1.5deg); }
+            100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+        }
+
+        .bow-locked-bounce {
+            animation: bowLockedShake 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .bow-ear-left,
+        .bow-ear-right {
+            position: absolute;
+            top: 56px;
+            width: 126px;
+            height: 86px;
+            background: radial-gradient(ellipse at 35% 35%, #942B44 0%, #6B1D2F 58%, #470F1C 100%);
+            border: 2.5px solid #C99A4E;
+            box-shadow:
+                inset 0 6px 14px rgba(255, 224, 178, 0.25),
+                inset 0 -10px 18px rgba(32, 6, 12, 0.55),
+                0 12px 22px rgba(36, 27, 30, 0.32);
+            transform-origin: right center;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+        }
+
+        .bow-ear-left {
+            left: 24px;
+            border-radius: 64px 20px 24px 64px / 52px 22px 22px 52px;
+            transform: rotate(-16deg);
+        }
+
+        .bow-ear-right {
+            right: 24px;
+            left: auto;
+            transform-origin: left center;
+            border-radius: 20px 64px 64px 24px / 22px 52px 52px 22px;
+            transform: rotate(16deg);
+        }
+
+        .bow-ear-left::after,
+        .bow-ear-right::after {
+            content: '';
+            position: absolute;
+            top: 24px;
+            width: 58px;
+            height: 32px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(42, 8, 16, 0.55), rgba(148, 43, 68, 0.15));
+        }
+
+        .bow-ear-left::after {
+            right: 12px;
+        }
+
+        .bow-ear-right::after {
+            left: 12px;
+        }
+
+        .bow-tail-left,
+        .bow-tail-right {
+            position: absolute;
+            top: 120px;
+            width: 48px;
+            height: 158px;
+            background: linear-gradient(90deg, #4D1220 0%, #7C2237 30%, #6B1D2F 70%, #4D1220 100%);
+            border-left: 2px solid #C99A4E;
+            border-right: 2px solid #C99A4E;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 87%, 0 100%);
+            box-shadow: 0 14px 22px rgba(36, 27, 30, 0.28);
+            transform-origin: top center;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+        }
+
+        .bow-tail-left {
+            left: 96px;
+            transform: rotate(19deg);
+        }
+
+        .bow-tail-right {
+            right: 96px;
+            transform: rotate(-19deg);
+        }
+
+        .bow-center-knot {
+            position: absolute;
+            left: 50%;
+            top: 98px;
+            width: 66px;
+            height: 62px;
+            transform: translate(-50%, -50%);
+            border-radius: 22px;
+            background: radial-gradient(circle at 35% 30%, #9E304B 0%, #6B1D2F 60%, #450E1B 100%);
+            border: 2.5px solid #EBD3A2;
+            box-shadow:
+                inset 0 3px 8px rgba(255, 240, 210, 0.35),
+                0 10px 24px rgba(36, 27, 30, 0.45);
+            z-index: 35;
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+        }
+
+        .golden-burst {
+            background: radial-gradient(circle, rgba(255, 236, 188, 0.98) 0%, rgba(201, 154, 78, 0.55) 42%, transparent 72%);
+        }
+
+        /* Sigillo dorato temporaneo al centro con conto alla rovescia (appare solo al tocco prima del 12 dicembre) */
+        #gift-countdown-seal {
+            position: fixed;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%) scale(0.92);
+            width: min(86vw, 336px);
+            z-index: 45;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #gift-countdown-seal.seal-visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* =========================================================
+           BIGLIETTI COUPON & TIMBRO RISCATTATO
+           ========================================================= */
+        .ticket-card {
+            position: relative;
+            background: #FFFFFF;
+            border: 1.5px solid #E6DDD0;
+            border-radius: 20px;
+            box-shadow: 0 6px 20px -6px rgba(36, 27, 30, 0.07);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .ticket-card:active {
+            transform: scale(0.99);
+        }
+
+        .ticket-divider {
+            position: relative;
+            border-top: 1.5px dashed #DFD3C3;
+            margin: 0.85rem 0;
+        }
+
+        .ticket-divider::before,
+        .ticket-divider::after {
+            content: '';
+            position: absolute;
+            top: -11px;
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            background-color: #FAF6F0;
+            border: 1.5px solid #E6DDD0;
+        }
+
+        .ticket-divider::before {
+            left: -26px;
+        }
+
+        .ticket-divider::after {
+            right: -26px;
+        }
+
+        @keyframes stampSlam {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) rotate(-12deg) scale(2.1);
+            }
+            65% {
+                opacity: 1;
+                transform: translate(-50%, -50%) rotate(-12deg) scale(0.94);
+            }
+            100% {
+                opacity: 0.95;
+                transform: translate(-50%, -50%) rotate(-12deg) scale(1);
+            }
+        }
+
+        .redeemed-stamp {
+            position: absolute;
+            top: 38%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-12deg);
+            border: 3px solid #6B1D2F;
+            color: #6B1D2F;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 0.35rem 1rem;
+            border-radius: 10px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            box-shadow: 0 6px 18px rgba(107, 29, 47, 0.18);
+            pointer-events: none;
+            z-index: 15;
+            animation: stampSlam 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Animazione shake per PIN errato */
+        @keyframes inputShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        .shake-error {
+            animation: inputShake 0.35s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-ivory text-ink selection:bg-gold-light selection:text-burgundy">
+
+    <!-- =====================================================================
+         1. SCHERMATA PACCO REGALO FULL-SCREEN (ZERO TESTI A RIPOSO)
+         ===================================================================== -->
+    <div id="gift-overlay" aria-label="Pacco regalo">
+        <!-- Hotspot invisibile 76x76px in alto a sinistra per sblocco anteprima Alec (5 tocchi rapidi) -->
+        <div id="alec-secret-corner" class="fixed top-0 left-0 w-[76px] h-[76px] z-50" style="margin-top: env(safe-area-inset-top, 0px);"></div>
+
+        <!-- Due ante di carta regalo avorio/crema satinata -->
+        <div id="gift-paper-left" class="gift-paper-half"></div>
+        <div id="gift-paper-right" class="gift-paper-half"></div>
+
+        <!-- Bagliore dorato centrale all'apertura -->
+        <div id="gift-golden-glow" class="golden-burst fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vmax] h-[90vmax] rounded-full opacity-0 scale-50 pointer-events-none transition-all duration-700 z-20"></div>
+
+        <!-- Nastri incrociati da bordo a bordo -->
+        <div id="fullscreen-ribbon-v" class="fullscreen-ribbon-v"></div>
+        <div id="fullscreen-ribbon-h" class="fullscreen-ribbon-h"></div>
+
+        <!-- Fiocco tridimensionale centrale interattivo -->
+        <div id="bow-interactive-stage" class="bow-stage bow-idle-pulse">
+            <div id="bow-tail-left" class="bow-tail-left"></div>
+            <div id="bow-tail-right" class="bow-tail-right"></div>
+            <div id="bow-ear-left" class="bow-ear-left"></div>
+            <div id="bow-ear-right" class="bow-ear-right"></div>
+            <div id="bow-center-knot" class="bow-center-knot"></div>
+        </div>
+
+        <!-- Sigillo dorato temporaneo (compare al centro solo se toccato prima del 12 dicembre 2026) -->
+        <div id="gift-countdown-seal" aria-live="polite">
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl p-4 border-2 border-gold shadow-2xl text-center">
+                <div class="inline-flex items-center gap-1.5 bg-burgundy text-gold-light text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2">
+                    <i data-lucide="lock" class="w-3 h-3 text-gold-light"></i>
+                    <span>Regalo Sigillato</span>
+                </div>
+                <p class="font-serif italic font-bold text-burgundy text-[15px] leading-snug mb-3">
+                    “Ancora un po' di pazienza… si apre il 12 dicembre!”
+                </p>
+                <div class="grid grid-cols-4 gap-1.5 bg-ivory rounded-2xl p-2 border border-gold/45">
+                    <div class="bg-white rounded-xl py-1.5 px-1 border border-gold/30">
+                        <div id="cd-days" class="font-serif font-bold text-burgundy text-base leading-none">00</div>
+                        <div class="text-[9px] font-bold uppercase tracking-wider text-ink/60 mt-1">Giorni</div>
+                    </div>
+                    <div class="bg-white rounded-xl py-1.5 px-1 border border-gold/30">
+                        <div id="cd-hours" class="font-serif font-bold text-burgundy text-base leading-none">00</div>
+                        <div class="text-[9px] font-bold uppercase tracking-wider text-ink/60 mt-1">Ore</div>
+                    </div>
+                    <div class="bg-white rounded-xl py-1.5 px-1 border border-gold/30">
+                        <div id="cd-mins" class="font-serif font-bold text-burgundy text-base leading-none">00</div>
+                        <div class="text-[9px] font-bold uppercase tracking-wider text-ink/60 mt-1">Minuti</div>
+                    </div>
+                    <div class="bg-white rounded-xl py-1.5 px-1 border border-gold/30">
+                        <div id="cd-secs" class="font-serif font-bold text-burgundy text-base leading-none">00</div>
+                        <div class="text-[9px] font-bold uppercase tracking-wider text-ink/60 mt-1">Secondi</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         2. HEADER FISSO COMPATTO CON SAFE-AREA NOTCH IPHONE 12
+         ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-ivory/95 backdrop-blur-md border-b border-cardborder safe-top-header pb-2.5 px-4">
+        <div class="max-w-lg mx-auto flex items-center justify-between gap-3">
+            <h1 class="font-serif font-bold text-xl text-burgundy tracking-tight truncate">
+                Buoni per Vira
+            </h1>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openCreateModal()" aria-label="Aggiungi un nuovo buono" class="min-h-[44px] px-3.5 rounded-xl bg-burgundy text-white hover:bg-burgundy-light active:scale-95 transition flex items-center justify-center gap-1.5 text-xs font-bold shadow-xs">
+                    <i data-lucide="plus" class="w-4 h-4 text-gold-light"></i>
+                    <span>Aggiungi</span>
+                </button>
+                <button onclick="openSettingsModal()" aria-label="Impostazioni" class="min-h-[44px] min-w-[44px] rounded-xl bg-white border border-cardborder text-burgundy hover:bg-cream active:scale-95 transition flex items-center justify-center shadow-xs">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         3. CORPO PRINCIPALE: DEDICA, STATISTICHE, FILTRI E 25 COUPON
+         ===================================================================== -->
+    <main class="max-w-lg mx-auto px-4 pt-3.5 safe-bottom-main space-y-3">
+
+        <!-- Card Dedica Personale di Alec -->
+        <section class="bg-white rounded-2xl p-4 border border-gold/75 shadow-xs">
+            <p class="text-[14px] leading-relaxed text-ink">
+                So che ti avevo promesso altro ma lo riceverai appena possibile, intanto ho stilato questi 25 coupon solo per te e nessun altro da poter usare quando vuoi. Non hanno scadenza! Ti auguro un compleanno meraviglioso. Ti amo tanto. Alec
+            </p>
+            <div class="mt-2 text-right font-serif italic font-bold text-burgundy text-base">
+                — Alec ❤️
+            </div>
+        </section>
+
+        <!-- Barra Statistica Compatta (Disponibili & Riscattati) -->
+        <section class="bg-white rounded-2xl px-4 py-2.5 border border-cardborder shadow-xs grid grid-cols-2 items-center">
+            <div class="flex items-center justify-center gap-2 border-r border-cardborder pr-3">
+                <span class="text-xs font-semibold text-ink/65">Disponibili</span>
+                <span id="stat-available" class="font-serif font-bold text-lg text-burgundy leading-none">25</span>
+            </div>
+            <div class="flex items-center justify-center gap-2 pl-3">
+                <span class="text-xs font-semibold text-ink/65">Riscattati</span>
+                <span id="stat-redeemed" class="font-serif font-bold text-lg text-gold-dark leading-none">0</span>
+            </div>
+        </section>
+
+        <!-- Controllo Segmentato di Stato (Da usare / Già usati / Tutti) -->
+        <section class="bg-cream p-1 rounded-2xl border border-cardborder grid grid-cols-3 gap-1">
+            <button id="tab-available" onclick="switchTab('available')" class="min-h-[44px] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-burgundy text-white shadow-xs">
+                <span>Da usare</span>
+                <span id="tab-badge-available" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white">25</span>
+            </button>
+            <button id="tab-redeemed" onclick="switchTab('redeemed')" class="min-h-[44px] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-ink/75 hover:text-burgundy">
+                <span>Già usati</span>
+                <span id="tab-badge-redeemed" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-ink/75">0</span>
+            </button>
+            <button id="tab-all" onclick="switchTab('all')" class="min-h-[44px] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-ink/75 hover:text-burgundy">
+                <span>Tutti</span>
+                <span id="tab-badge-all" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white text-ink/75">25</span>
+            </button>
+        </section>
+
+        <!-- Barra Orizzontale Scorrevole Categorie -->
+        <section aria-label="Filtra per categoria">
+            <div id="category-pills-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                <!-- Popolata dinamicamente via JS -->
+            </div>
+        </section>
+
+        <!-- Lista Biglietti Coupon -->
+        <section id="coupons-container" class="space-y-3.5 pt-0.5">
+            <!-- Popolata dinamicamente via JS -->
+        </section>
+
+    </main>
+
+    <!-- =====================================================================
+         MODALE RISCATTO COUPON + CONFERMA WHATSAPP
+         ===================================================================== -->
+    <div id="redeem-modal" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-cardborder shadow-2xl overflow-hidden safe-bottom-sheet">
+            <div class="p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-burgundy bg-burgundy-soft px-3 py-1 rounded-full">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-gold-dark"></i>
+                        Riscatta il tuo buono
+                    </span>
+                    <button onclick="closeRedeemModal()" aria-label="Chiudi" class="min-h-[44px] min-w-[44px] rounded-xl bg-ivory text-ink/70 hover:text-burgundy flex items-center justify-center">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Step 1: Conferma e nota opzionale -->
+                <div id="redeem-step-confirm">
+                    <div class="bg-ivory rounded-2xl p-4 border border-cardborder mb-4">
+                        <div class="flex items-center gap-3">
+                            <div id="redeem-preview-emoji" class="w-12 h-12 rounded-2xl bg-white border border-cardborder flex items-center justify-center text-2xl shrink-0"></div>
+                            <div>
+                                <p id="redeem-preview-cat" class="text-[11px] font-bold text-gold-dark uppercase tracking-wider"></p>
+                                <h3 id="redeem-preview-title" class="font-serif font-bold text-lg text-burgundy leading-snug"></h3>
+                            </div>
+                        </div>
+                        <p id="redeem-preview-desc" class="text-xs text-ink/80 mt-2.5 leading-relaxed"></p>
+                    </div>
+
+                    <label for="redeem-note-input" class="block text-xs font-bold text-burgundy mb-1.5">
+                        Vuoi aggiungere una nota per Alec? (facoltativo)
+                    </label>
+                    <input type="text" id="redeem-note-input" placeholder="Es. Stasera! ❤️" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl bg-ivory border border-cardborder text-ink placeholder:text-ink/40 focus:outline-none focus:border-burgundy mb-4">
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="closeRedeemModal()" class="min-h-[46px] rounded-xl bg-ivory border border-cardborder text-ink/80 font-bold text-xs hover:bg-cream transition">
+                            Annulla
+                        </button>
+                        <button onclick="confirmRedeemCoupon()" class="min-h-[46px] rounded-xl bg-burgundy text-white font-bold text-xs hover:bg-burgundy-light shadow-md transition flex items-center justify-center gap-1.5">
+                            <i data-lucide="stamp" class="w-4 h-4 text-gold-light"></i>
+                            <span>Timbra & Riscatta</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Conferma riscatto + WhatsApp -->
+                <div id="redeem-step-success" class="hidden text-center">
+                    <div class="w-14 h-14 rounded-2xl bg-burgundy text-gold-light mx-auto flex items-center justify-center mb-3 shadow-md">
+                        <i data-lucide="check" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="font-serif font-bold text-xl text-burgundy">Buono Riscattato!</h3>
+                    <p class="text-xs text-ink/75 mt-1 mb-4">
+                        Il biglietto è stato timbrato nel tuo carnet. Avvisa subito Alec su WhatsApp così può organizzarsi!
+                    </p>
+
+                    <div class="bg-ivory rounded-2xl p-3.5 border border-cardborder text-left mb-4">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-ink/50 mb-1">Messaggio pronto per Alec:</p>
+                        <p id="whatsapp-preview-text" class="text-xs text-ink font-medium whitespace-pre-line leading-relaxed"></p>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <button onclick="sendViaWhatsApp()" class="min-h-[48px] w-full rounded-xl bg-[#1F8B4C] hover:bg-[#19743F] text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            <span>Invia ad Alec su WhatsApp</span>
+                        </button>
+                        <button onclick="copyWhatsAppMessage()" class="min-h-[44px] w-full rounded-xl bg-ivory border border-cardborder text-burgundy font-bold text-xs hover:bg-cream transition flex items-center justify-center gap-2">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>Copia testo</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE CREA NUOVO BUONO PERSONALIZZATO
+         ===================================================================== -->
+    <div id="create-modal" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-cardborder shadow-2xl overflow-hidden safe-bottom-sheet">
+            <div class="p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-serif font-bold text-lg text-burgundy">Crea un nuovo buono</h3>
+                    <button onclick="closeCreateModal()" aria-label="Chiudi" class="min-h-[44px] min-w-[44px] rounded-xl bg-ivory text-ink/70 hover:text-burgundy flex items-center justify-center">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="handleCreateCoupon(event)" class="space-y-3">
+                    <div>
+                        <label for="new-coupon-category" class="block text-xs font-bold text-burgundy mb-1">Categoria</label>
+                        <select id="new-coupon-category" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-ivory border border-cardborder text-ink focus:outline-none focus:border-burgundy">
+                            <option value="relax">🧖‍♀️ Relax & Benessere</option>
+                            <option value="tempo">🧸 Tempo per Te & Bimbi</option>
+                            <option value="casa">☕ Casa & Coccole</option>
+                            <option value="noi">❤️ Noi Due & Sorprese</option>
+                            <option value="passione">🌶️ Intimità & Passione</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2">
+                        <div>
+                            <label for="new-coupon-emoji" class="block text-xs font-bold text-burgundy mb-1">Icona</label>
+                            <input type="text" id="new-coupon-emoji" value="🎁" maxlength="4" class="w-full min-h-[44px] text-center px-2 py-2 rounded-xl bg-ivory border border-cardborder text-ink focus:outline-none focus:border-burgundy">
+                        </div>
+                        <div class="col-span-3">
+                            <label for="new-coupon-title" class="block text-xs font-bold text-burgundy mb-1">Titolo del buono *</label>
+                            <input type="text" id="new-coupon-title" required placeholder="Es. Gelato artigianale a mezzanotte" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-ivory border border-cardborder text-ink placeholder:text-ink/40 focus:outline-none focus:border-burgundy">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="new-coupon-desc" class="block text-xs font-bold text-burgundy mb-1">Descrizione *</label>
+                        <textarea id="new-coupon-desc" rows="2" required placeholder="Descrivi la coccola o il desiderio..." class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-cardborder text-ink placeholder:text-ink/40 focus:outline-none focus:border-burgundy"></textarea>
+                    </div>
+
+                    <button type="submit" class="min-h-[46px] w-full rounded-xl bg-burgundy text-white font-bold text-xs hover:bg-burgundy-light shadow-md transition flex items-center justify-center gap-1.5 mt-2">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-gold-light"></i>
+                        <span>Aggiungi al carnet di Vira</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE RIATTIVA SINGOLO COUPON CON PROTEZIONE PIN MASCHERATO
+         ===================================================================== -->
+    <div id="reactivate-modal" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-cardborder shadow-2xl overflow-hidden safe-bottom-sheet">
+            <div class="p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-burgundy bg-burgundy-soft px-3 py-1 rounded-full">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-gold-dark"></i>
+                        Riattiva Buono
+                    </span>
+                    <button onclick="closeReactivateModal()" aria-label="Chiudi" class="min-h-[44px] min-w-[44px] rounded-xl bg-ivory text-ink/70 hover:text-burgundy flex items-center justify-center">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <h3 class="font-serif font-bold text-lg text-burgundy leading-snug mb-1.5">
+                    Vuoi riattivare questo buono?
+                </h3>
+                <p class="text-xs text-ink/75 leading-relaxed mb-3.5">
+                    Inserisci il codice PIN per rimuovere il timbro <span class="font-bold text-burgundy">RISCATTATO</span> e rimettere il buono tra quelli disponibili.
+                </p>
+
+                <div class="bg-ivory rounded-2xl p-3.5 border border-cardborder mb-4 flex items-center gap-3">
+                    <div id="reactivate-preview-emoji" class="w-11 h-11 rounded-2xl bg-white border border-cardborder flex items-center justify-center text-xl shrink-0"></div>
+                    <div class="min-w-0">
+                        <p id="reactivate-preview-code" class="text-[10px] font-mono font-bold text-ink/50 tracking-wider"></p>
+                        <h4 id="reactivate-preview-title" class="font-serif font-bold text-sm text-ink leading-snug truncate"></h4>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="reactivate-pin-input" class="block text-xs font-bold text-burgundy mb-1.5">
+                        Codice PIN (4 cifre)
+                    </label>
+                    <input type="password" id="reactivate-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-ivory border border-cardborder text-ink text-center tracking-[0.4em] font-bold placeholder:tracking-normal placeholder:text-ink/40 focus:outline-none focus:border-burgundy">
+                    <p id="reactivate-pin-error" class="hidden text-[11px] font-bold text-crimson mt-1.5 text-center">
+                        Codice PIN errato. Riprova!
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="closeReactivateModal()" class="min-h-[46px] rounded-xl bg-ivory border border-cardborder text-ink/80 font-bold text-xs hover:bg-cream transition">
+                        Annulla
+                    </button>
+                    <button onclick="confirmReactivateCoupon()" class="min-h-[46px] rounded-xl bg-burgundy text-white font-bold text-xs hover:bg-burgundy-light shadow-md transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4 text-gold-light"></i>
+                        <span>Sì, riattiva</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MODALE IMPOSTAZIONI (WHATSAPP, RAGGRUPPAMENTO, PIN NASCOSTO, PACCO REGALO, RESET)
+         ===================================================================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-cardborder shadow-2xl overflow-hidden safe-bottom-sheet max-h-[90dvh] overflow-y-auto">
+            <div class="p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-serif font-bold text-lg text-burgundy">Impostazioni</h3>
+                    <button onclick="closeSettingsModal()" aria-label="Chiudi" class="min-h-[44px] min-w-[44px] rounded-xl bg-ivory text-ink/70 hover:text-burgundy flex items-center justify-center">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Numero WhatsApp di Alec -->
+                <div>
+                    <label for="alec-phone" class="block text-xs font-bold text-burgundy mb-1">Numero WhatsApp di Alec</label>
+                    <p class="text-[11px] text-ink/65 mb-2">Inseriscilo con prefisso (es. 393331234567) così WhatsApp aprirà subito la tua chat.</p>
+                    <div class="flex gap-2">
+                        <input type="tel" id="alec-phone" placeholder="393331234567" class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-ivory border border-cardborder text-ink placeholder:text-ink/40 focus:outline-none focus:border-burgundy">
+                        <button onclick="saveAlecPhone()" class="min-h-[44px] px-4 rounded-xl bg-burgundy text-white text-xs font-bold hover:bg-burgundy-light transition">
+                            Salva
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Switch Raggruppa per categoria -->
+                <div class="pt-3 border-t border-cardborder flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-xs font-bold text-burgundy">Raggruppa per categoria</p>
+                        <p class="text-[11px] text-ink/65">Divide i biglietti per sezione quando selezioni "Tutte".</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" id="group-by-category-toggle" onchange="toggleGroupByCategory(this.checked)" class="sr-only peer">
+                        <div class="w-11 h-6 bg-cream border border-cardborder peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:border-cardborder after:border after:rounded-full after:h-[18px] after:w-[18px] after:transition-all peer-checked:bg-burgundy"></div>
+                    </label>
+                </div>
+
+                <!-- Codice PIN riattivazione (completamente mascherato, mai mostrato in chiaro) -->
+                <div class="pt-3 border-t border-cardborder">
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="pin-setting-input" class="block text-xs font-bold text-burgundy">Codice PIN riattivazione</label>
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold bg-burgundy-soft text-burgundy px-2 py-0.5 rounded-full">
+                            <i data-lucide="lock" class="w-2.5 h-2.5"></i>
+                            <span>Protetto</span>
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-ink/65 mb-2">Richiesto per riattivare un singolo buono già usato o ripristinare tutti i 25 buoni.</p>
+                    <div class="flex gap-2">
+                        <input type="password" id="pin-setting-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" placeholder="••••" class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-ivory border border-cardborder text-ink text-center tracking-[0.4em] font-bold placeholder:tracking-normal placeholder:text-ink/40 focus:outline-none focus:border-burgundy">
+                        <button onclick="savePinSetting()" class="min-h-[44px] px-4 rounded-xl bg-burgundy text-white text-xs font-bold hover:bg-burgundy-light transition">
+                            Aggiorna PIN
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Aggiunta nuovo buono & Pacco Regalo -->
+                <div class="pt-3 border-t border-cardborder space-y-2">
+                    <button onclick="closeSettingsModal(); openCreateModal();" class="min-h-[44px] w-full py-2.5 px-4 rounded-xl bg-ivory border border-cardborder text-burgundy hover:bg-cream text-xs font-bold flex items-center justify-center gap-2 transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-gold-dark"></i>
+                        <span>Aggiungi un nuovo buono</span>
+                    </button>
+
+                    <button onclick="closeSettingsModal(); replayGiftAnimation();" class="min-h-[44px] w-full py-2.5 px-4 rounded-xl bg-ivory border border-cardborder text-burgundy hover:bg-cream text-xs font-bold flex items-center justify-center gap-2 transition">
+                        <i data-lucide="gift" class="w-4 h-4 text-gold-dark"></i>
+                        <span>Rivedi pacco regalo</span>
+                    </button>
+
+                    <button onclick="lockGiftForVira()" class="min-h-[44px] w-full py-2.5 px-4 rounded-xl bg-burgundy text-white hover:bg-burgundy-light text-xs font-bold flex items-center justify-center gap-2 shadow-xs transition">
+                        <i data-lucide="lock" class="w-4 h-4 text-gold-light"></i>
+                        <span>Sigilla di nuovo fino al 12 dicembre</span>
+                    </button>
+                </div>
+
+                <!-- Ripristino tutti e 25 i buoni (protetto da PIN mascherato) -->
+                <div class="pt-3 border-t border-cardborder">
+                    <h4 class="text-xs font-bold text-burgundy uppercase tracking-wider mb-1">Ripristina tutti i 25 buoni</h4>
+                    <p class="text-[11px] text-ink/70 mb-2.5">
+                        Azzera i timbri e ricarica i 25 coupon originali (richiede il PIN).
+                    </p>
+                    <div id="reset-initial-box">
+                        <button onclick="toggleResetConfirm(true)" class="min-h-[44px] w-full py-2.5 px-4 rounded-xl bg-ivory border border-cardborder text-burgundy hover:bg-cream text-xs font-bold flex items-center justify-center gap-2 transition">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>Ripristina tutti i 25 buoni</span>
+                        </button>
+                    </div>
+                    <div id="reset-confirm-box" class="hidden bg-burgundy-soft border border-burgundy/25 rounded-xl p-3 space-y-2.5">
+                        <p class="text-xs font-bold text-burgundy text-center">Inserisci il PIN per ripristinare il carnet:</p>
+                        <input type="password" id="reset-pin-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••" class="w-full min-h-[44px] px-3 py-2 rounded-lg bg-white border border-cardborder text-ink text-center tracking-[0.4em] font-bold placeholder:tracking-normal placeholder:text-ink/40 focus:outline-none focus:border-burgundy">
+                        <p id="reset-pin-error" class="hidden text-[11px] font-bold text-crimson text-center">
+                            Codice PIN errato. Riprova!
+                        </p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="toggleResetConfirm(false)" class="min-h-[42px] rounded-lg bg-white border border-cardborder text-xs font-bold text-ink">Annulla</button>
+                            <button onclick="resetAllCoupons()" class="min-h-[42px] rounded-lg bg-burgundy text-white text-xs font-bold">Sì, ripristina</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifica Discreto -->
+    <div id="toast-notification" class="fixed left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3" style="bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));">
+        <div id="toast-message" class="bg-ink text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg border border-gold/40 whitespace-nowrap"></div>
+    </div>
+
+    <!-- =====================================================================
+         LOGICA JAVASCRIPT COMPLETA E VERIFICATA
+         ===================================================================== -->
+    <script>
+        // --- METADATI DELLE 5 CATEGORIE ---
+        const CATEGORIES = [
+            { id: 'relax', label: 'Relax & Benessere', icon: '🧖‍♀️', isSpicy: false },
+            { id: 'tempo', label: 'Tempo per Te & Bimbi', icon: '🧸', isSpicy: false },
+            { id: 'casa', label: 'Casa & Coccole', icon: '☕', isSpicy: false },
+            { id: 'noi', label: 'Noi Due & Sorprese', icon: '❤️', isSpicy: false },
+            { id: 'passione', label: 'Intimità & Passione', icon: '🌶️', isSpicy: true }
+        ];
+
+        // --- COLLEZIONE COMPLETA DI 25 COUPON NELLE 5 CATEGORIE ---
+        const DEFAULT_COUPONS = [
+            // 1. Relax & Benessere (5)
+            {
+                id: 'vira-01',
+                code: '#VIRA-01',
+                category: 'relax',
+                emoji: '💆‍♀️',
+                title: 'Massaggio rilassante schiena e spalle (30 min)',
+                description: 'Trenta minuti interi dedicati solo a te, con olio caldo, luci soffuse e mani esperte per sciogliere ogni tensione.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-02',
+                code: '#VIRA-02',
+                category: 'relax',
+                emoji: '💆‍♀️',
+                title: 'Massaggio rilassante schiena e spalle (Bis!)',
+                description: 'Perché un massaggio solo non basta mai: secondo buono valido per altri 30 minuti di puro relax quando ne hai più bisogno.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-03',
+                code: '#VIRA-03',
+                category: 'relax',
+                emoji: '🛁',
+                title: 'Pausa bagno caldo & silenzio assoluto',
+                description: 'Porta chiusa, acqua bollente, musica rilassante e zero interruzioni: penso io a tutto fuori dal bagno.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-04',
+                code: '#VIRA-04',
+                category: 'relax',
+                emoji: '🦶',
+                title: 'Massaggio ai piedi & relax totale',
+                description: 'Tu sdraiata sul divano con una tisana o un calice di vino, io mi occupo di massaggiarti i piedi finché non ti rilassi del tutto.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-05',
+                code: '#VIRA-05',
+                category: 'relax',
+                emoji: '😴',
+                title: 'Pisolino pomeridiano senza interruzioni',
+                description: 'Un pomeriggio in cui stacchi completamente la spina: telefono silenzioso, zero pensieri e sonno libero quanto vuoi.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+
+            // 2. Tempo per Te & Bimbi (5)
+            {
+                id: 'vira-06',
+                code: '#VIRA-06',
+                category: 'tempo',
+                emoji: '🛌',
+                title: 'Mattina di sonno extra (penso a tutto io!)',
+                description: 'Niente sveglia presto: mi occupo io dei bimbi fin dal primo mattino mentre tu resti sotto le coperte finché ti va.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-07',
+                code: '#VIRA-07',
+                category: 'tempo',
+                emoji: '🛌',
+                title: 'Mattina di sonno extra (Bis!)',
+                description: 'Una seconda mattina tutta per dormire senza sensi di colpa: sveglia libera e zero corse mattutine.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-08',
+                code: '#VIRA-08',
+                category: 'tempo',
+                emoji: '🧸',
+                title: 'Jolly bimbi: serata tutta per te',
+                description: 'Gestisco interamente io cena, giochi e nanna dei bimbi mentre tu ti godi la serata come preferisci.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-09',
+                code: '#VIRA-09',
+                category: 'tempo',
+                emoji: '🧸',
+                title: 'Jolly bimbi: giornata libera (Bis!)',
+                description: 'Un altro jolly da giocarti quando vuoi staccare: prendo in mano io tutta la squadra per regalarti una giornata libera.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-10',
+                code: '#VIRA-10',
+                category: 'tempo',
+                emoji: '🛍️',
+                title: 'Pausa shopping o caffè con le amiche',
+                description: 'Esci libera senza guardare l’orologio per un giro negozi, un aperitivo o un caffè lungo con le tue amiche.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+
+            // 3. Casa & Coccole (4)
+            {
+                id: 'vira-11',
+                code: '#VIRA-11',
+                category: 'casa',
+                emoji: '🥐',
+                title: 'Colazione a letto servita con amore',
+                description: 'Caffè caldo, brioche fresca e tutto quello che desideri servito direttamente a letto con il sorriso.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-12',
+                code: '#VIRA-12',
+                category: 'casa',
+                emoji: '🍝',
+                title: 'Niente cucina per oggi (pranzo o cena)',
+                description: 'Ai fornelli ci penso io (oppure ordiniamo i tuoi piatti preferiti) e sistemo io tutta la cucina dopo.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-13',
+                code: '#VIRA-13',
+                category: 'casa',
+                emoji: '✨',
+                title: 'Casa in ordine & zero pensieri',
+                description: 'Tu non alzi un dito: riordino, lavastoviglie, bucato e sistemazione generale sono completamente a carico mio.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-14',
+                code: '#VIRA-14',
+                category: 'casa',
+                emoji: '☕',
+                title: 'Colazione al bar & passeggiata mano nella mano',
+                description: 'Usciamo con calma per fare colazione al bar e goderci una passeggiata tranquilla mano nella mano.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+
+            // 4. Noi Due & Sorprese (6)
+            {
+                id: 'vira-15',
+                code: '#VIRA-15',
+                category: 'noi',
+                emoji: '🕯️',
+                title: 'Cena romantica a lume di candela',
+                description: 'Una serata speciale a tavola (a casa a lume di candela o nel tuo ristorante preferito) dedicata solo a noi due.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-16',
+                code: '#VIRA-16',
+                category: 'noi',
+                emoji: '🎬',
+                title: 'Serata film & coccole sul divano',
+                description: 'Scegli tu il film o la serie TV (senza proteste!), copertina morbida, snack preferiti e coccole infinite.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-17',
+                code: '#VIRA-17',
+                category: 'noi',
+                emoji: '🚗',
+                title: 'Fuga a due di mezza giornata',
+                description: 'Saliamo in macchina senza fretta verso un posto bello, il mare, un borgo o dove vuoi tu, solo io e te.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-18',
+                code: '#VIRA-18',
+                category: 'noi',
+                emoji: '👑',
+                title: "Serata 'Decidi Tutto Tu'",
+                description: 'Dalla cena al programma della serata, ogni singola scelta spetta a te e io eseguo con entusiasmo.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-19',
+                code: '#VIRA-19',
+                category: 'noi',
+                emoji: '🎁',
+                title: 'Desiderio a sorpresa (vale per qualsiasi cosa!)',
+                description: 'Un buono bianco da compilare con qualsiasi desiderio, capriccio o richiesta speciale ti venga in mente.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-20',
+                code: '#VIRA-20',
+                category: 'noi',
+                emoji: '🌟',
+                title: 'Desiderio a sorpresa (Bis!)',
+                description: 'Un secondo jolly bianco senza limiti di fantasia: chiedi qualunque cosa e farò di tutto per realizzarla.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+
+            // 5. Intimità & Passione (5)
+            {
+                id: 'vira-21',
+                code: '#VIRA-21',
+                category: 'passione',
+                emoji: '🕯️',
+                title: 'Massaggio sensuale a lume di candela',
+                description: 'Niente fretta e niente interruzioni: un massaggio lento su tutto il corpo che si trasforma in tutto ciò che desideri.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-22',
+                code: '#VIRA-22',
+                category: 'passione',
+                emoji: '🔥',
+                title: 'Notte di passione senza regole',
+                description: 'Una notte intera dedicata solo a noi due, ai nostri desideri e a prenderci tutto il tempo che vogliamo.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-23',
+                code: '#VIRA-23',
+                category: 'passione',
+                emoji: '💋',
+                title: 'Serata seducente & gioco di sguardi',
+                description: 'Preliminari lunghi, complicità, baci ovunque e piena libertà di guidare tu il ritmo della serata.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-24',
+                code: '#VIRA-24',
+                category: 'passione',
+                emoji: '🚿',
+                title: 'Doccia calda a due',
+                description: 'Acqua calda, vapore e zero vestiti: un momento intimo e bollente tutto per noi due.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            },
+            {
+                id: 'vira-25',
+                code: '#VIRA-25',
+                category: 'passione',
+                emoji: '🌶️',
+                title: 'Fantasie da esplorare (Jolly piccante)',
+                description: 'Scegli una fantasia, un gioco o un desiderio segreto: stasera non esistono tabù, solo io e te.',
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            }
+        ];
+
+        // --- CHIAVI STORAGE & CONFIGURAZIONE ---
+        const COUPONS_STORAGE_KEY = 'vira_coupons_v7';
+        const PIN_STORAGE_KEY = 'vira_pin_v7';
+        const WA_STORAGE_KEY = 'vira_wa_v7';
+        const GROUP_STORAGE_KEY = 'vira_group_v7';
+        const GIFT_OPENED_KEY = 'vira_gift_opened_v7';
+        const ALEC_OVERRIDE_KEY = 'vira_alec_preview_v7';
+        const DEFAULT_PIN = '9288';
+
+        // 12 Dicembre 2026 alle 00:00:00 (ora locale)
+        const BIRTHDAY_TARGET = new Date(2026, 11, 12, 0, 0, 0);
+
+        let coupons = [];
+        let activePin = DEFAULT_PIN;
+        let alecPhone = '';
+        let groupByCategory = false;
+
+        let currentTab = 'available'; // 'available' | 'redeemed' | 'all'
+        let selectedCategory = 'ALL';
+        let selectedCouponIdForRedeem = null;
+        let selectedCouponIdForReactivate = null;
+        let lastWhatsAppMessage = '';
+        let alecPreviewUnlocked = false;
+        let countdownInterval = null;
+        let sealHideTimeout = null;
+
+        // --- UTILITY ---
+        function refreshIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getCategoryMeta(catId) {
+            return CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast-notification');
+            const msgEl = document.getElementById('toast-message');
+            if (!toast || !msgEl) return;
+
+            msgEl.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2800);
+        }
+
+        // --- CARICAMENTO & SALVATAGGIO LOCALSTORAGE ---
+        function loadState() {
+            try {
+                const rawCoupons = localStorage.getItem(COUPONS_STORAGE_KEY);
+                if (rawCoupons) {
+                    const parsed = JSON.parse(rawCoupons);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        coupons = parsed;
+                    } else {
+                        coupons = JSON.parse(JSON.stringify(DEFAULT_COUPONS));
+                        saveCoupons();
+                    }
+                } else {
+                    coupons = JSON.parse(JSON.stringify(DEFAULT_COUPONS));
+                    saveCoupons();
+                }
+            } catch (e) {
+                coupons = JSON.parse(JSON.stringify(DEFAULT_COUPONS));
+            }
+
+            try {
+                const storedPin = localStorage.getItem(PIN_STORAGE_KEY);
+                if (storedPin && /^\d{4}$/.test(storedPin)) {
+                    activePin = storedPin;
+                } else {
+                    activePin = DEFAULT_PIN;
+                    localStorage.setItem(PIN_STORAGE_KEY, activePin);
+                }
+            } catch (e) {
+                activePin = DEFAULT_PIN;
+            }
+
+            try {
+                alecPhone = localStorage.getItem(WA_STORAGE_KEY) || '';
+            } catch (e) {
+                alecPhone = '';
+            }
+
+            try {
+                groupByCategory = localStorage.getItem(GROUP_STORAGE_KEY) === '1';
+            } catch (e) {
+                groupByCategory = false;
+            }
+        }
+
+        function saveCoupons() {
+            try {
+                localStorage.setItem(COUPONS_STORAGE_KEY, JSON.stringify(coupons));
+            } catch (e) {}
+        }
+
+        // =====================================================================
+        // 1. LOGICA SCHERMATA REGALO FULL-SCREEN & BLOCCO 12 DICEMBRE 2026
+        // =====================================================================
+        function isGiftUnlocked() {
+            if (alecPreviewUnlocked) return true;
+            try {
+                if (localStorage.getItem(ALEC_OVERRIDE_KEY) === '1') return true;
+            } catch (e) {}
+            return new Date().getTime() >= BIRTHDAY_TARGET.getTime();
+        }
+
+        function updateCountdownDisplay() {
+            const now = new Date().getTime();
+            const diff = Math.max(0, BIRTHDAY_TARGET.getTime() - now);
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const mins = Math.floor((diff / (1000 * 60)) % 60);
+            const secs = Math.floor((diff / 1000) % 60);
+
+            const pad = (n) => String(n).padStart(2, '0');
+            const dEl = document.getElementById('cd-days');
+            const hEl = document.getElementById('cd-hours');
+            const mEl = document.getElementById('cd-mins');
+            const sEl = document.getElementById('cd-secs');
+
+            if (dEl) dEl.textContent = pad(days);
+            if (hEl) hEl.textContent = pad(hours);
+            if (mEl) mEl.textContent = pad(mins);
+            if (sEl) sEl.textContent = pad(secs);
+
+            if (diff === 0 && countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+        }
+
+        function triggerLockedResistance() {
+            const bowStage = document.getElementById('bow-interactive-stage');
+            const seal = document.getElementById('gift-countdown-seal');
+
+            if (navigator.vibrate) {
+                try {
+                    navigator.vibrate([45, 35, 65]);
+                } catch (e) {}
+            }
+
+            if (bowStage) {
+                bowStage.classList.remove('bow-idle-pulse', 'bow-locked-bounce');
+                void bowStage.offsetWidth;
+                bowStage.classList.add('bow-locked-bounce');
+                setTimeout(() => {
+                    bowStage.classList.remove('bow-locked-bounce');
+                    bowStage.classList.add('bow-idle-pulse');
+                }, 540);
+            }
+
+            updateCountdownDisplay();
+            if (!countdownInterval) {
+                countdownInterval = setInterval(updateCountdownDisplay, 1000);
+            }
+
+            if (seal) {
+                seal.classList.add('seal-visible');
+                clearTimeout(sealHideTimeout);
+                sealHideTimeout = setTimeout(() => {
+                    seal.classList.remove('seal-visible');
+                }, 5000);
+            }
+        }
+
+        function resetGiftVisuals() {
+            const overlay = document.getElementById('gift-overlay');
+            const leftPaper = document.getElementById('gift-paper-left');
+            const rightPaper = document.getElementById('gift-paper-right');
+            const ribV = document.getElementById('fullscreen-ribbon-v');
+            const ribH = document.getElementById('fullscreen-ribbon-h');
+            const bowStage = document.getElementById('bow-interactive-stage');
+            const earL = document.getElementById('bow-ear-left');
+            const earR = document.getElementById('bow-ear-right');
+            const tailL = document.getElementById('bow-tail-left');
+            const tailR = document.getElementById('bow-tail-right');
+            const knot = document.getElementById('bow-center-knot');
+            const glow = document.getElementById('gift-golden-glow');
+            const seal = document.getElementById('gift-countdown-seal');
+
+            if (!overlay) return;
+
+            overlay.classList.remove('hidden', 'gift-opened-fade');
+            overlay.dataset.opening = '0';
+
+            if (leftPaper) leftPaper.style.transform = 'translateX(0)';
+            if (rightPaper) rightPaper.style.transform = 'translateX(0)';
+            if (ribV) {
+                ribV.style.transform = 'translateX(-50%) scaleY(1)';
+                ribV.style.opacity = '1';
+            }
+            if (ribH) {
+                ribH.style.transform = 'translateY(-50%) scaleX(1)';
+                ribH.style.opacity = '1';
+            }
+            if (bowStage) {
+                bowStage.style.transform = 'translate(-50%, -50%) scale(1)';
+                bowStage.style.opacity = '1';
+                bowStage.classList.add('bow-idle-pulse');
+            }
+            if (earL) {
+                earL.style.transform = 'rotate(-16deg) scale(1)';
+                earL.style.opacity = '1';
+            }
+            if (earR) {
+                earR.style.transform = 'rotate(16deg) scale(1)';
+                earR.style.opacity = '1';
+            }
+            if (tailL) {
+                tailL.style.transform = 'rotate(19deg) translateY(0)';
+                tailL.style.opacity = '1';
+            }
+            if (tailR) {
+                tailR.style.transform = 'rotate(-19deg) translateY(0)';
+                tailR.style.opacity = '1';
+            }
+            if (knot) {
+                knot.style.transform = 'translate(-50%, -50%) scale(1)';
+                knot.style.opacity = '1';
+            }
+            if (glow) {
+                glow.classList.add('opacity-0', 'scale-50');
+                glow.classList.remove('opacity-100', 'scale-125');
+            }
+            if (seal) {
+                seal.classList.remove('seal-visible');
+            }
+        }
+
+        function openGiftBox() {
+            const overlay = document.getElementById('gift-overlay');
+            if (!overlay || overlay.dataset.opening === '1') return;
+
+            if (!isGiftUnlocked()) {
+                triggerLockedResistance();
+                return;
+            }
+
+            overlay.dataset.opening = '1';
+
+            const leftPaper = document.getElementById('gift-paper-left');
+            const rightPaper = document.getElementById('gift-paper-right');
+            const ribV = document.getElementById('fullscreen-ribbon-v');
+            const ribH = document.getElementById('fullscreen-ribbon-h');
+            const bowStage = document.getElementById('bow-interactive-stage');
+            const earL = document.getElementById('bow-ear-left');
+            const earR = document.getElementById('bow-ear-right');
+            const tailL = document.getElementById('bow-tail-left');
+            const tailR = document.getElementById('bow-tail-right');
+            const knot = document.getElementById('bow-center-knot');
+            const glow = document.getElementById('gift-golden-glow');
+            const seal = document.getElementById('gift-countdown-seal');
+
+            if (seal) seal.classList.remove('seal-visible');
+            if (bowStage) bowStage.classList.remove('bow-idle-pulse');
+
+            // 1. Scioglimento delle cocche e delle code del fiocco
+            if (earL) {
+                earL.style.transform = 'rotate(-48deg) translateX(-45px) scale(0.75)';
+                earL.style.opacity = '0';
+            }
+            if (earR) {
+                earR.style.transform = 'rotate(48deg) translateX(45px) scale(0.75)';
+                earR.style.opacity = '0';
+            }
+            if (tailL) {
+                tailL.style.transform = 'rotate(34deg) translateY(90px)';
+                tailL.style.opacity = '0';
+            }
+            if (tailR) {
+                tailR.style.transform = 'rotate(-34deg) translateY(90px)';
+                tailR.style.opacity = '0';
+            }
+            if (knot) {
+                knot.style.transform = 'translate(-50%, 30%) scale(0.6)';
+                knot.style.opacity = '0';
+            }
+
+            // 2. Sfilamento dei nastri, bagliore dorato, apertura delle due ante e coriandoli
+            setTimeout(() => {
+                if (ribV) {
+                    ribV.style.transform = 'translateX(-50%) scaleY(0)';
+                    ribV.style.opacity = '0';
+                }
+                if (ribH) {
+                    ribH.style.transform = 'translateY(-50%) scaleX(0)';
+                    ribH.style.opacity = '0';
+                }
+                if (glow) {
+                    glow.classList.remove('opacity-0', 'scale-50');
+                    glow.classList.add('opacity-100', 'scale-125');
+                }
+                if (leftPaper) leftPaper.style.transform = 'translateX(-105%)';
+                if (rightPaper) rightPaper.style.transform = 'translateX(105%)';
+
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 80,
+                        spread: 85,
+                        origin: { y: 0.48 },
+                        colors: ['#6B1D2F', '#C99A4E', '#EBD3A2', '#9E1938']
+                    });
+                }
+            }, 220);
+
+            // 3. Dissolvenza finale
+            setTimeout(() => {
+                overlay.classList.add('gift-opened-fade');
+                try {
+                    localStorage.setItem(GIFT_OPENED_KEY, '1');
+                } catch (e) {}
+            }, 780);
+
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+            }, 1380);
+        }
+
+        function replayGiftAnimation() {
+            resetGiftVisuals();
+        }
+
+        function lockGiftForVira() {
+            alecPreviewUnlocked = false;
+            try {
+                localStorage.removeItem(ALEC_OVERRIDE_KEY);
+                localStorage.removeItem(GIFT_OPENED_KEY);
+            } catch (e) {}
+
+            if (window.history && window.history.replaceState) {
+                const cleanUrl = window.location.pathname + window.location.hash;
+                window.history.replaceState({}, document.title, cleanUrl);
+            }
+
+            closeSettingsModal();
+            resetGiftVisuals();
+            showToast('Pacco regalo sigillato fino al 12 dicembre! 🔒');
+        }
+
+        function setupGiftInteractions() {
+            const overlay = document.getElementById('gift-overlay');
+            const bowStage = document.getElementById('bow-interactive-stage');
+            const secretCorner = document.getElementById('alec-secret-corner');
+
+            if (!overlay || !bowStage) return;
+
+            // Sblocco anteprima tramite query string ?alec=1
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('alec') === '1') {
+                alecPreviewUnlocked = true;
+                try {
+                    localStorage.setItem(ALEC_OVERRIDE_KEY, '1');
+                } catch (e) {}
+            }
+
+            let alreadyOpened = false;
+            try {
+                alreadyOpened = localStorage.getItem(GIFT_OPENED_KEY) === '1';
+            } catch (e) {}
+
+            if (isGiftUnlocked() && alreadyOpened) {
+                overlay.classList.add('hidden');
+            } else {
+                resetGiftVisuals();
+            }
+
+            // 5 tocchi rapidi nell'angolo superiore sinistro (hotspot 76x76px) per anteprima Alec
+            let secretTapCount = 0;
+            let secretTapTimer = null;
+
+            if (secretCorner) {
+                secretCorner.addEventListener('pointerdown', (e) => {
+                    e.stopPropagation();
+                    secretTapCount += 1;
+                    clearTimeout(secretTapTimer);
+                    secretTapTimer = setTimeout(() => {
+                        secretTapCount = 0;
+                    }, 1800);
+
+                    if (secretTapCount >= 5) {
+                        secretTapCount = 0;
+                        alecPreviewUnlocked = true;
+                        try {
+                            localStorage.setItem(ALEC_OVERRIDE_KEY, '1');
+                        } catch (e) {}
+                        showToast('Anteprima Alec sbloccata! 🔓');
+                        openGiftBox();
+                    }
+                });
+            }
+
+            // Trascinamento verso il basso o tocco sul fiocco
+            let startY = null;
+            let currentDeltaY = 0;
+            let isDragging = false;
+
+            const onPointerDown = (e) => {
+                if (overlay.dataset.opening === '1') return;
+                isDragging = true;
+                startY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+                currentDeltaY = 0;
+                bowStage.classList.remove('bow-idle-pulse');
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging || startY === null) return;
+                const clientY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : startY);
+                currentDeltaY = Math.max(0, Math.min(115, clientY - startY));
+
+                if (isGiftUnlocked()) {
+                    const stretch = 1 + (currentDeltaY / 380);
+                    bowStage.style.transform = `translate(-50%, calc(-50% + ${currentDeltaY * 0.45}px)) scale(${stretch})`;
+                } else {
+                    const resist = Math.min(18, currentDeltaY * 0.22);
+                    bowStage.style.transform = `translate(-50%, calc(-50% + ${resist}px))`;
+                }
+            };
+
+            const onPointerUp = () => {
+                if (!isDragging) return;
+                isDragging = false;
+
+                if (!isGiftUnlocked()) {
+                    bowStage.style.transform = 'translate(-50%, -50%)';
+                    triggerLockedResistance();
+                    return;
+                }
+
+                // Apre con trascinamento verso il basso (> 30px) o singolo tocco (< 10px)
+                if (currentDeltaY > 30 || currentDeltaY < 10) {
+                    openGiftBox();
+                } else {
+                    bowStage.style.transform = 'translate(-50%, -50%) scale(1)';
+                    bowStage.classList.add('bow-idle-pulse');
+                }
+                startY = null;
+                currentDeltaY = 0;
+            };
+
+            bowStage.addEventListener('pointerdown', onPointerDown);
+            window.addEventListener('pointermove', onPointerMove, { passive: true });
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
+        }
+
+        // =====================================================================
+        // 2. RENDERING STATISTICHE, TAB, PILLOLE CATEGORIA E BIGLIETTI COUPON
+        // =====================================================================
+        function updateStatsAndTabs() {
+            const totalCount = coupons.length;
+            const redeemedCount = coupons.filter(c => c.redeemed).length;
+            const availableCount = totalCount - redeemedCount;
+
+            document.getElementById('stat-available').textContent = availableCount;
+            document.getElementById('stat-redeemed').textContent = redeemedCount;
+
+            document.getElementById('tab-badge-available').textContent = availableCount;
+            document.getElementById('tab-badge-redeemed').textContent = redeemedCount;
+            document.getElementById('tab-badge-all').textContent = totalCount;
+
+            ['available', 'redeemed', 'all'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const badge = document.getElementById(`tab-badge-${t}`);
+                if (!btn || !badge) return;
+
+                if (currentTab === t) {
+                    btn.className = 'min-h-[44px] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 bg-burgundy text-white shadow-xs';
+                    badge.className = 'px-1.5 py-0.5 rounded-full text-[10px] bg-white/20 text-white';
+                } else {
+                    btn.className = 'min-h-[44px] rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-ink/75 hover:text-burgundy';
+                    badge.className = 'px-1.5 py-0.5 rounded-full text-[10px] bg-white text-ink/75';
+                }
+            });
+        }
+
+        function getStatusFilteredCoupons() {
+            if (currentTab === 'available') return coupons.filter(c => !c.redeemed);
+            if (currentTab === 'redeemed') return coupons.filter(c => c.redeemed);
+            return coupons;
+        }
+
+        function renderCategoryPills() {
+            const bar = document.getElementById('category-pills-bar');
+            if (!bar) return;
+
+            const statusFiltered = getStatusFilteredCoupons();
+            const allCount = statusFiltered.length;
+
+            let html = `
+                <button onclick="selectCategory('ALL')" class="min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 border ${
+                    selectedCategory === 'ALL'
+                        ? 'bg-burgundy text-white border-burgundy shadow-xs'
+                        : 'bg-white text-ink/85 border-cardborder hover:border-burgundy/40'
+                }">
+                    <span>Tutte</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] ${
+                        selectedCategory === 'ALL' ? 'bg-white/20 text-white' : 'bg-cream text-ink/75'
+                    }">${allCount}</span>
+                </button>
+            `;
+
+            CATEGORIES.forEach(cat => {
+                const count = statusFiltered.filter(c => c.category === cat.id).length;
+                const isSelected = selectedCategory === cat.id;
+
+                let pillClasses = '';
+                if (isSelected) {
+                    pillClasses = cat.isSpicy
+                        ? 'bg-crimson text-white border-crimson shadow-xs'
+                        : 'bg-burgundy text-white border-burgundy shadow-xs';
+                } else {
+                    pillClasses = cat.isSpicy
+                        ? 'bg-crimson-soft text-crimson border-crimson/25 hover:border-crimson/50'
+                        : 'bg-white text-ink/85 border-cardborder hover:border-burgundy/40';
+                }
+
+                const badgeClasses = isSelected
+                    ? 'bg-white/20 text-white'
+                    : (cat.isSpicy ? 'bg-white text-crimson' : 'bg-cream text-ink/75');
+
+                html += `
+                    <button onclick="selectCategory('${cat.id}')" class="min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 border ${pillClasses}">
+                        <span>${cat.icon}</span>
+                        <span>${escapeHTML(cat.label)}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] ${badgeClasses}">${count}</span>
+                    </button>
+                `;
+            });
+
+            bar.innerHTML = html;
+        }
+
+        function createCouponCardHTML(coupon) {
+            const catMeta = getCategoryMeta(coupon.category);
+            const isSpicy = catMeta.isSpicy;
+
+            const badgeClass = isSpicy
+                ? 'bg-crimson-soft text-crimson border border-crimson/20'
+                : 'bg-burgundy-soft text-burgundy border border-burgundy/15';
+
+            const noteBlock = coupon.note
+                ? `<div class="mt-2.5 bg-ivory rounded-xl px-3 py-2 border border-cardborder text-xs text-ink/85 flex items-start gap-1.5">
+                       <i data-lucide="message-heart" class="w-3.5 h-3.5 text-burgundy shrink-0 mt-0.5"></i>
+                       <span><strong class="text-burgundy">Nota di Vira:</strong> ${escapeHTML(coupon.note)}</span>
+                   </div>`
+                : '';
+
+            const stampOverlay = coupon.redeemed
+                ? `<div class="redeemed-stamp text-sm sm:text-base">RISCATTATO</div>`
+                : '';
+
+            const actionFooterHTML = coupon.redeemed
+                ? `<div class="space-y-2">
+                       <div class="text-[11px] font-semibold text-ink/60 flex items-center gap-1">
+                           <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-burgundy shrink-0"></i>
+                           <span>Usato il ${escapeHTML(coupon.redeemedAt || '')}</span>
+                       </div>
+                       <div class="grid grid-cols-2 gap-2">
+                           <button onclick="openReactivateModal('${coupon.id}')" class="min-h-[44px] px-2.5 py-2 rounded-xl bg-burgundy-soft border border-burgundy/25 text-burgundy hover:bg-burgundy hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 shrink-0"></i>
+                               <span>Riattiva buono</span>
+                           </button>
+                           <button onclick="resendRedeemedWhatsApp('${coupon.id}')" class="min-h-[44px] px-2.5 py-2 rounded-xl bg-ivory border border-cardborder text-ink hover:bg-cream text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                               <i data-lucide="send" class="w-3.5 h-3.5 text-[#1F8B4C] shrink-0"></i>
+                               <span>Invia di nuovo</span>
+                           </button>
+                       </div>
+                   </div>`
+                : `<button onclick="openRedeemModal('${coupon.id}')" class="min-h-[46px] w-full rounded-xl ${
+                       isSpicy ? 'bg-crimson hover:bg-burgundy' : 'bg-burgundy hover:bg-burgundy-light'
+                   } text-white font-bold text-xs shadow-xs active:scale-[0.99] transition flex items-center justify-center gap-2">
+                       <i data-lucide="sparkles" class="w-4 h-4 text-gold-light"></i>
+                       <span>Riscatta questo buono</span>
+                   </button>`;
+
+            return `
+                <article class="ticket-card p-4 overflow-hidden ${coupon.redeemed ? 'bg-white/90' : 'bg-white'}">
+                    ${stampOverlay}
+                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeClass}">
+                            <span>${catMeta.icon}</span>
+                            <span>${escapeHTML(catMeta.label)}</span>
+                        </span>
+                        <span class="font-mono text-[10px] font-bold tracking-wider text-ink/50 bg-ivory px-2 py-1 rounded-lg border border-cardborder">
+                            ${escapeHTML(coupon.code)}
+                        </span>
+                    </div>
+
+                    <div class="flex items-start gap-3">
+                        <div class="w-12 h-12 rounded-2xl ${
+                            isSpicy ? 'bg-crimson-soft border-crimson/20' : 'bg-ivory border-cardborder'
+                        } border flex items-center justify-center text-2xl shrink-0">
+                            ${escapeHTML(coupon.emoji)}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h2 class="font-serif font-bold text-[17px] text-ink leading-snug">
+                                ${escapeHTML(coupon.title)}
+                            </h2>
+                            <p class="text-xs text-ink/75 leading-relaxed mt-1">
+                                ${escapeHTML(coupon.description)}
+                            </p>
+                        </div>
+                    </div>
+
+                    ${noteBlock}
+
+                    <div class="ticket-divider"></div>
+
+                    ${actionFooterHTML}
+                </article>
+            `;
+        }
+
+        function renderCouponsList() {
+            const container = document.getElementById('coupons-container');
+            if (!container) return;
+
+            let filtered = getStatusFilteredCoupons();
+            if (selectedCategory !== 'ALL') {
+                filtered = filtered.filter(c => c.category === selectedCategory);
+            }
+
+            if (filtered.length === 0) {
+                const emptyTitle = currentTab === 'redeemed'
+                    ? 'Nessun buono ancora riscattato'
+                    : 'Nessun buono in questa sezione';
+                const emptyDesc = currentTab === 'redeemed'
+                    ? 'Quando userai uno dei tuoi 25 coupon, apparirà qui timbrato e potrai anche riattivarlo con il PIN.'
+                    : 'Prova a cambiare filtro o crea un nuovo buono su misura.';
+
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 border border-cardborder text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-ivory text-gold-dark mx-auto flex items-center justify-center mb-3">
+                            <i data-lucide="ticket" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="font-serif font-bold text-base text-burgundy">${emptyTitle}</h3>
+                        <p class="text-xs text-ink/65 mt-1 leading-relaxed">${emptyDesc}</p>
+                    </div>
+                `;
+                refreshIcons();
+                return;
+            }
+
+            if (selectedCategory === 'ALL' && groupByCategory) {
+                let groupedHTML = '';
+                CATEGORIES.forEach(cat => {
+                    const items = filtered.filter(c => c.category === cat.id);
+                    if (items.length > 0) {
+                        groupedHTML += `
+                            <div class="space-y-3 pt-1">
+                                <div class="flex items-center justify-between px-1">
+                                    <h3 class="font-serif font-bold text-base ${cat.isSpicy ? 'text-crimson' : 'text-burgundy'} flex items-center gap-1.5">
+                                        <span>${cat.icon}</span>
+                                        <span>${escapeHTML(cat.label)}</span>
+                                    </h3>
+                                    <span class="text-[11px] font-bold text-ink/60 bg-white px-2.5 py-0.5 rounded-full border border-cardborder">
+                                        ${items.length}
+                                    </span>
+                                </div>
+                                <div class="space-y-3.5">
+                                    ${items.map(createCouponCardHTML).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+                container.innerHTML = groupedHTML;
+            } else {
+                container.innerHTML = filtered.map(createCouponCardHTML).join('');
+            }
+
+            refreshIcons();
+        }
+
+        function renderApp() {
+            updateStatsAndTabs();
+            renderCategoryPills();
+            renderCouponsList();
+        }
+
+        // --- INTERAZIONI FILTRI ---
+        function switchTab(tab) {
+            currentTab = tab;
+            renderApp();
+        }
+
+        function selectCategory(catId) {
+            selectedCategory = catId;
+            renderApp();
+        }
+
+        // =====================================================================
+        // 3. RISCATTO COUPON & WHATSAPP
+        // =====================================================================
+        function buildWhatsAppText(coupon) {
+            const catMeta = getCategoryMeta(coupon.category);
+            let msg = `Amore mio! ❤️ Ho appena riscattato un buono dal mio carnet di compleanno:\n\n`;
+            msg += `${coupon.emoji} *${coupon.title}* (${coupon.code})\n`;
+            msg += `Categoria: ${catMeta.label}\n`;
+            if (coupon.note && coupon.note.trim().length > 0) {
+                msg += `📝 Nota: "${coupon.note.trim()}"\n`;
+            }
+            msg += `\nQuando me lo prepari? 😘`;
+            return msg;
+        }
+
+        function openRedeemModal(couponId) {
+            const coupon = coupons.find(c => c.id === couponId);
+            if (!coupon || coupon.redeemed) return;
+
+            selectedCouponIdForRedeem = couponId;
+            const catMeta = getCategoryMeta(coupon.category);
+
+            document.getElementById('redeem-preview-emoji').textContent = coupon.emoji;
+            document.getElementById('redeem-preview-cat').textContent = `${catMeta.icon} ${catMeta.label}`;
+            document.getElementById('redeem-preview-title').textContent = coupon.title;
+            document.getElementById('redeem-preview-desc').textContent = coupon.description;
+            document.getElementById('redeem-note-input').value = '';
+
+            document.getElementById('redeem-step-confirm').classList.remove('hidden');
+            document.getElementById('redeem-step-success').classList.add('hidden');
+            document.getElementById('redeem-modal').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeRedeemModal() {
+            document.getElementById('redeem-modal').classList.add('hidden');
+            selectedCouponIdForRedeem = null;
+        }
+
+        function confirmRedeemCoupon() {
+            if (!selectedCouponIdForRedeem) return;
+            const coupon = coupons.find(c => c.id === selectedCouponIdForRedeem);
+            if (!coupon) return;
+
+            const noteVal = document.getElementById('redeem-note-input').value.trim();
+            const now = new Date();
+            const formattedDate = now.toLocaleDateString('it-IT', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            }) + ' alle ' + now.toLocaleTimeString('it-IT', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            coupon.redeemed = true;
+            coupon.redeemedAt = formattedDate;
+            coupon.note = noteVal;
+
+            saveCoupons();
+            renderApp();
+
+            lastWhatsAppMessage = buildWhatsAppText(coupon);
+            document.getElementById('whatsapp-preview-text').textContent = lastWhatsAppMessage;
+            document.getElementById('redeem-step-confirm').classList.add('hidden');
+            document.getElementById('redeem-step-success').classList.remove('hidden');
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 60,
+                    spread: 75,
+                    origin: { y: 0.6 },
+                    colors: ['#6B1D2F', '#C99A4E', '#EBD3A2']
+                });
+            }
+            refreshIcons();
+        }
+
+        function sendViaWhatsApp() {
+            if (!lastWhatsAppMessage) return;
+            const encoded = encodeURIComponent(lastWhatsAppMessage);
+            const cleanPhone = (alecPhone || '').replace(/\D/g, '');
+            const url = cleanPhone
+                ? `https://wa.me/${cleanPhone}?text=${encoded}`
+                : `https://wa.me/?text=${encoded}`;
+            window.open(url, '_blank');
+        }
+
+        function resendRedeemedWhatsApp(couponId) {
+            const coupon = coupons.find(c => c.id === couponId);
+            if (!coupon) return;
+            lastWhatsAppMessage = buildWhatsAppText(coupon);
+            sendViaWhatsApp();
+        }
+
+        function copyWhatsAppMessage() {
+            if (!lastWhatsAppMessage) return;
+            const temp = document.createElement('textarea');
+            temp.value = lastWhatsAppMessage;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Testo copiato! 📋');
+            } catch (e) {
+                showToast('Impossibile copiare automaticamente');
+            }
+            document.body.removeChild(temp);
+        }
+
+        // --- CREAZIONE NUOVO BUONO PERSONALIZZATO ---
+        function openCreateModal() {
+            document.getElementById('new-coupon-title').value = '';
+            document.getElementById('new-coupon-desc').value = '';
+            document.getElementById('new-coupon-emoji').value = '🎁';
+            document.getElementById('create-modal').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeCreateModal() {
+            document.getElementById('create-modal').classList.add('hidden');
+        }
+
+        function handleCreateCoupon(event) {
+            event.preventDefault();
+            const category = document.getElementById('new-coupon-category').value;
+            const emoji = document.getElementById('new-coupon-emoji').value.trim() || '🎁';
+            const title = document.getElementById('new-coupon-title').value.trim();
+            const description = document.getElementById('new-coupon-desc').value.trim();
+
+            if (!title || !description) return;
+
+            const nextNum = String(coupons.length + 1).padStart(2, '0');
+            const newCoupon = {
+                id: 'vira-custom-' + Date.now(),
+                code: `#VIRA-${nextNum}`,
+                category,
+                emoji,
+                title,
+                description,
+                redeemed: false,
+                redeemedAt: null,
+                note: ''
+            };
+
+            coupons.unshift(newCoupon);
+            saveCoupons();
+            closeCreateModal();
+            currentTab = 'available';
+            selectedCategory = 'ALL';
+            renderApp();
+            showToast('Nuovo buono aggiunto al carnet! ✨');
+        }
+
+        // =====================================================================
+        // 4. RIATTIVAZIONE SINGOLO BUONO & RESET CON PROTEZIONE PIN NASCOSTO
+        // =====================================================================
+        function triggerPinError(inputEl, errorEl) {
+            if (errorEl) errorEl.classList.remove('hidden');
+            if (inputEl) {
+                inputEl.classList.remove('shake-error');
+                void inputEl.offsetWidth;
+                inputEl.classList.add('shake-error');
+                inputEl.value = '';
+                inputEl.focus();
+            }
+            if (navigator.vibrate) {
+                try {
+                    navigator.vibrate([40, 30, 40]);
+                } catch (e) {}
+            }
+        }
+
+        function openReactivateModal(couponId) {
+            const coupon = coupons.find(c => c.id === couponId);
+            if (!coupon || !coupon.redeemed) return;
+
+            selectedCouponIdForReactivate = couponId;
+            document.getElementById('reactivate-preview-emoji').textContent = coupon.emoji;
+            document.getElementById('reactivate-preview-code').textContent = coupon.code;
+            document.getElementById('reactivate-preview-title').textContent = coupon.title;
+
+            const pinInput = document.getElementById('reactivate-pin-input');
+            const pinError = document.getElementById('reactivate-pin-error');
+            if (pinInput) pinInput.value = '';
+            if (pinError) pinError.classList.add('hidden');
+
+            document.getElementById('reactivate-modal').classList.remove('hidden');
+            if (pinInput) {
+                setTimeout(() => pinInput.focus(), 120);
+            }
+            refreshIcons();
+        }
+
+        function closeReactivateModal() {
+            document.getElementById('reactivate-modal').classList.add('hidden');
+            selectedCouponIdForReactivate = null;
+        }
+
+        function confirmReactivateCoupon() {
+            if (!selectedCouponIdForReactivate) return;
+            const coupon = coupons.find(c => c.id === selectedCouponIdForReactivate);
+            if (!coupon) return;
+
+            const pinInput = document.getElementById('reactivate-pin-input');
+            const pinError = document.getElementById('reactivate-pin-error');
+            const enteredPin = pinInput ? pinInput.value.trim() : '';
+
+            if (enteredPin !== activePin) {
+                triggerPinError(pinInput, pinError);
+                return;
+            }
+
+            coupon.redeemed = false;
+            coupon.redeemedAt = null;
+            coupon.note = '';
+
+            saveCoupons();
+            closeReactivateModal();
+            renderApp();
+            showToast('Buono riattivato e tornato disponibile! ✨');
+        }
+
+        // --- IMPOSTAZIONI ---
+        function openSettingsModal() {
+            document.getElementById('alec-phone').value = alecPhone || '';
+            const groupToggle = document.getElementById('group-by-category-toggle');
+            if (groupToggle) groupToggle.checked = !!groupByCategory;
+
+            const pinInput = document.getElementById('pin-setting-input');
+            if (pinInput) pinInput.value = '';
+
+            toggleResetConfirm(false);
+            document.getElementById('settings-modal').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function saveAlecPhone() {
+            const raw = document.getElementById('alec-phone').value.trim();
+            alecPhone = raw.replace(/[^\d+]/g, '');
+            try {
+                localStorage.setItem(WA_STORAGE_KEY, alecPhone);
+            } catch (e) {}
+            showToast('Numero WhatsApp salvato! 📱');
+        }
+
+        function toggleGroupByCategory(checked) {
+            groupByCategory = !!checked;
+            try {
+                localStorage.setItem(GROUP_STORAGE_KEY, groupByCategory ? '1' : '0');
+            } catch (e) {}
+            renderCouponsList();
+        }
+
+        function savePinSetting() {
+            const pinInput = document.getElementById('pin-setting-input');
+            const raw = pinInput ? pinInput.value.replace(/\D/g, '').slice(0, 4) : '';
+            if (raw.length !== 4) {
+                showToast('Inserisci esattamente 4 cifre numeriche');
+                return;
+            }
+            activePin = raw;
+            try {
+                localStorage.setItem(PIN_STORAGE_KEY, activePin);
+            } catch (e) {}
+            if (pinInput) pinInput.value = '';
+            showToast('Codice PIN aggiornato con successo 🔒');
+        }
+
+        function toggleResetConfirm(show) {
+            const initBox = document.getElementById('reset-initial-box');
+            const confBox = document.getElementById('reset-confirm-box');
+            const pinInput = document.getElementById('reset-pin-input');
+            const pinError = document.getElementById('reset-pin-error');
+
+            if (show) {
+                if (initBox) initBox.classList.add('hidden');
+                if (confBox) confBox.classList.remove('hidden');
+                if (pinError) pinError.classList.add('hidden');
+                if (pinInput) {
+                    pinInput.value = '';
+                    setTimeout(() => pinInput.focus(), 100);
+                }
+            } else {
+                if (initBox) initBox.classList.remove('hidden');
+                if (confBox) confBox.classList.add('hidden');
+            }
+        }
+
+        function resetAllCoupons() {
+            const pinInput = document.getElementById('reset-pin-input');
+            const pinError = document.getElementById('reset-pin-error');
+            const enteredPin = pinInput ? pinInput.value.trim() : '';
+
+            if (enteredPin !== activePin) {
+                triggerPinError(pinInput, pinError);
+                return;
+            }
+
+            coupons = JSON.parse(JSON.stringify(DEFAULT_COUPONS));
+            saveCoupons();
+            toggleResetConfirm(false);
+            closeSettingsModal();
+            currentTab = 'available';
+            selectedCategory = 'ALL';
+            renderApp();
+            showToast('Tutti i 25 buoni sono stati ripristinati! 🎁');
+        }
+
+        // --- AVVIO APPLICAZIONE ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderApp();
+            setupGiftInteractions();
+            refreshIcons();
+
+            const reactivateInput = document.getElementById('reactivate-pin-input');
+            if (reactivateInput) {
+                reactivateInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        confirmReactivateCoupon();
+                    }
+                });
+            }
+
+            const resetInput = document.getElementById('reset-pin-input');
+            if (resetInput) {
+                resetInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        resetAllCoupons();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
